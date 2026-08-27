@@ -2,18 +2,22 @@ import { useCallback, useEffect, useState } from 'react';
 import Panel from '../components/Panel';
 import EmptyState from '../components/EmptyState';
 import Modal from '../components/Modal';
+import ConfirmModal from '../components/ConfirmModal';
 import { firewallApi } from '../api/firewall';
 import { formatTimestamp, formatRelativeTime } from '../api/format';
+import { useFirewall } from '../context/FirewallContext';
 
 const EMPTY_FORM = { ip_address: '', reason: '' };
 
 export default function Firewall() {
+  const { refresh: refreshSharedBlockState } = useFirewall();
   const [result, setResult] = useState(null);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busyIp, setBusyIp] = useState(null);
   const [blocking, setBlocking] = useState(null); // null = closed, {} = open
   const [unblockTarget, setUnblockTarget] = useState(null);
+  const [unblockError, setUnblockError] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -37,16 +41,19 @@ export default function Firewall() {
     });
     setBlocking(null);
     await load();
+    refreshSharedBlockState();
   }
 
   async function handleUnblock(entry) {
     setBusyIp(entry.ip_address);
+    setUnblockError(null);
     try {
       await firewallApi.unblock(entry.ip_address);
       setUnblockTarget(null);
       await load();
+      refreshSharedBlockState();
     } catch (err) {
-      setError(err);
+      setUnblockError(err.message);
     } finally {
       setBusyIp(null);
     }
@@ -106,7 +113,10 @@ export default function Firewall() {
                       {formatRelativeTime(entry.blocked_at)}
                     </td>
                     <td>
-                      <button className="btn btn--ghost btn--sm" onClick={() => setUnblockTarget(entry)}>
+                      <button
+                        className="btn btn--ghost btn--sm"
+                        onClick={() => { setUnblockTarget(entry); setUnblockError(null); }}
+                      >
                         Unblock
                       </button>
                     </td>
@@ -125,23 +135,22 @@ export default function Firewall() {
       )}
 
       {unblockTarget && (
-        <Modal title="Unblock IP" onClose={() => setUnblockTarget(null)}>
-          <p style={{ color: 'var(--text-secondary)', fontSize: 13, lineHeight: 1.6 }}>
-            Remove the ufw block for{' '}
-            <strong className="mono" style={{ color: 'var(--text-primary)' }}>{unblockTarget.ip_address}</strong>?
-            Traffic from this address will be allowed through again.
-          </p>
-          <div className="form-actions">
-            <button className="btn btn--ghost" onClick={() => setUnblockTarget(null)}>Cancel</button>
-            <button
-              className="btn btn--danger"
-              disabled={busyIp === unblockTarget.ip_address}
-              onClick={() => handleUnblock(unblockTarget)}
-            >
-              {busyIp === unblockTarget.ip_address ? 'Unblocking…' : 'Unblock IP'}
-            </button>
-          </div>
-        </Modal>
+        <ConfirmModal
+          title="Unblock IP"
+          message={
+            <>
+              Remove the ufw block for{' '}
+              <strong className="mono" style={{ color: 'var(--text-primary)' }}>{unblockTarget.ip_address}</strong>?
+              Traffic from this address will be allowed through again.
+            </>
+          }
+          confirmLabel="Unblock IP"
+          confirmingLabel="Unblocking…"
+          busy={busyIp === unblockTarget.ip_address}
+          error={unblockError}
+          onConfirm={() => handleUnblock(unblockTarget)}
+          onClose={() => { setUnblockTarget(null); setUnblockError(null); }}
+        />
       )}
     </>
   );

@@ -2,8 +2,9 @@ import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Panel from '../components/Panel';
 import SeverityBadge from '../components/SeverityBadge';
-import StatusBadge from '../components/StatusBadge';
 import EmptyState from '../components/EmptyState';
+import ConfirmModal from '../components/ConfirmModal';
+import BlockIpButton from '../components/BlockIpButton';
 import { alertsApi } from '../api/alerts';
 import { formatTimestamp } from '../api/format';
 
@@ -19,6 +20,8 @@ export default function Alerts() {
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState(null);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteError, setDeleteError] = useState(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -66,13 +69,14 @@ export default function Alerts() {
   }
 
   async function handleDelete(alertId) {
-    if (!window.confirm('Delete this alert? This cannot be undone.')) return;
     setBusyId(alertId);
+    setDeleteError(null);
     try {
       await alertsApi.remove(alertId);
+      setDeleteTarget(null);
       await load();
     } catch (err) {
-      setError(err);
+      setDeleteError(err.message);
     } finally {
       setBusyId(null);
     }
@@ -181,14 +185,20 @@ export default function Alerts() {
                       </td>
                       <td className="cell-muted">{formatTimestamp(a.timestamp)}</td>
                       <td>
-                        <button
-                          className="btn btn--ghost btn--sm"
-                          disabled={busyId === a.id}
-                          onClick={() => handleDelete(a.id)}
-                          aria-label="Delete alert"
-                        >
-                          Delete
-                        </button>
+                        <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end' }}>
+                          <BlockIpButton
+                            ip={a.source_ip}
+                            reason={`Blocked from alert #${a.id} (${a.signature_name || `signature #${a.signature_id}`})`}
+                          />
+                          <button
+                            className="btn btn--ghost btn--sm"
+                            disabled={busyId === a.id}
+                            onClick={() => { setDeleteTarget(a); setDeleteError(null); }}
+                            aria-label="Delete alert"
+                          >
+                            Delete
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -206,6 +216,25 @@ export default function Alerts() {
           </>
         )}
       </Panel>
+
+      {deleteTarget && (
+        <ConfirmModal
+          title="Delete alert"
+          message={
+            <>
+              Delete this alert{deleteTarget.signature_name ? ` (${deleteTarget.signature_name})` : ''} from{' '}
+              <strong className="mono" style={{ color: 'var(--text-primary)' }}>{deleteTarget.source_ip}</strong>?
+              This cannot be undone.
+            </>
+          }
+          confirmLabel="Delete alert"
+          confirmingLabel="Deleting…"
+          busy={busyId === deleteTarget.id}
+          error={deleteError}
+          onConfirm={() => handleDelete(deleteTarget.id)}
+          onClose={() => { setDeleteTarget(null); setDeleteError(null); }}
+        />
+      )}
     </>
   );
 }

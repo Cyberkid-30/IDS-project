@@ -13,6 +13,7 @@ import SystemPage from './pages/SystemPage';
 import { usePolling } from './hooks/usePolling';
 import { systemApi } from './api/system';
 import { useAuth } from './context/AuthContext';
+import { FirewallProvider } from './context/FirewallContext';
 
 function Console() {
   const { data: status, error } = usePolling(() => systemApi.status(), 4000);
@@ -24,23 +25,25 @@ function Console() {
       : 0;
 
   return (
-    <div className="app-shell">
-      <NavRail />
-      <div className="app-main">
-        <PulseStrip running={running} packetsPerSecond={packetsPerSecond} />
-        {error && <ConnectionBanner message={error.message} />}
-        <div className="app-content">
-          <Routes>
-            <Route path="/" element={<Dashboard status={status} />} />
-            <Route path="/alerts" element={<Alerts />} />
-            <Route path="/alerts/:id" element={<AlertDetail />} />
-            <Route path="/signatures" element={<Signatures />} />
-            <Route path="/firewall" element={<Firewall />} />
-            <Route path="/system" element={<SystemPage status={status} />} />
-          </Routes>
+    <FirewallProvider>
+      <div className="app-shell">
+        <NavRail />
+        <div className="app-main">
+          <PulseStrip running={running} packetsPerSecond={packetsPerSecond} />
+          {error && <ConnectionBanner message={error.message} />}
+          <div className="app-content">
+            <Routes>
+              <Route path="/" element={<Dashboard status={status} />} />
+              <Route path="/alerts" element={<Alerts />} />
+              <Route path="/alerts/:id" element={<AlertDetail />} />
+              <Route path="/signatures" element={<Signatures />} />
+              <Route path="/firewall" element={<Firewall />} />
+              <Route path="/system" element={<SystemPage status={status} />} />
+            </Routes>
+          </div>
         </div>
       </div>
-    </div>
+    </FirewallProvider>
   );
 }
 

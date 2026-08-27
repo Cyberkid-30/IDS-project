@@ -4,6 +4,7 @@ import StatTile from '../components/StatTile';
 import SeverityBadge from '../components/SeverityBadge';
 import StatusBadge from '../components/StatusBadge';
 import EmptyState from '../components/EmptyState';
+import BlockIpButton from '../components/BlockIpButton';
 import { usePolling } from '../hooks/usePolling';
 import { alertsApi } from '../api/alerts';
 import { formatDuration, formatNumber, formatRelativeTime, SEVERITY_META } from '../api/format';
@@ -12,7 +13,7 @@ const SEVERITY_ORDER = ['critical', 'high', 'medium', 'low'];
 
 export default function Dashboard({ status }) {
   const navigate = useNavigate();
-  const { data: stats, loading: statsLoading } = usePolling(() => alertsApi.stats(), 5000);
+  const { data: stats } = usePolling(() => alertsApi.stats(), 5000);
   const { data: recent } = usePolling(
     () => alertsApi.list({ page: 1, page_size: 8 }),
     5000
@@ -88,6 +89,7 @@ export default function Dashboard({ status }) {
                     <th>Source</th>
                     <th>Status</th>
                     <th>When</th>
+                    <th></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -98,6 +100,12 @@ export default function Dashboard({ status }) {
                       <td className="mono">{a.source_ip}{a.source_port ? `:${a.source_port}` : ''}</td>
                       <td><StatusBadge status={a.status} /></td>
                       <td className="cell-muted">{formatRelativeTime(a.timestamp)}</td>
+                      <td onClick={(e) => e.stopPropagation()}>
+                        <BlockIpButton
+                          ip={a.source_ip}
+                          reason={`Blocked from alert #${a.id} (${a.signature_name || `signature #${a.signature_id}`})`}
+                        />
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -144,6 +152,12 @@ export default function Dashboard({ status }) {
             <RankedList
               items={stats.top_source_ips.map((s) => ({ key: s.ip, label: s.ip, count: s.count }))}
               mono
+              renderAction={(item) => (
+                <BlockIpButton
+                  ip={item.key}
+                  reason={`Blocked from dashboard top source IPs (${item.count} alert${item.count === 1 ? '' : 's'})`}
+                />
+              )}
             />
           )}
         </Panel>
@@ -164,12 +178,16 @@ export default function Dashboard({ status }) {
   );
 }
 
-function RankedList({ items, mono }) {
+function RankedList({ items, mono, renderAction }) {
   const max = Math.max(1, ...items.map((i) => i.count));
   return (
     <div className="sev-bars">
       {items.map((item, idx) => (
-        <div className="sev-bar-row" key={item.key} style={{ gridTemplateColumns: '24px 1fr 36px' }}>
+        <div
+          className="sev-bar-row"
+          key={item.key}
+          style={{ gridTemplateColumns: renderAction ? '24px 1fr 36px auto' : '24px 1fr 36px' }}
+        >
           <span className="cell-muted mono" style={{ fontSize: 11 }}>{idx + 1}</span>
           <div>
             <div className={mono ? 'mono' : undefined} style={{ fontSize: 12.5, marginBottom: 4 }}>
@@ -183,6 +201,7 @@ function RankedList({ items, mono }) {
             </div>
           </div>
           <span className="sev-bar-row__count mono">{item.count}</span>
+          {renderAction && <div>{renderAction(item)}</div>}
         </div>
       ))}
     </div>

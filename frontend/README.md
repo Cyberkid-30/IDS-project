@@ -4,10 +4,11 @@ A React dashboard for the [Network Intrusion Detection System backend](../backen
 
 ## Features
 
-- **Dashboard** — detection state, packet/alert counters, severity breakdown, recent alerts, top source IPs, most-triggered signatures
-- **Alerts** — paginated, filterable (severity, status, source IP) alert list; inline status updates; delete; full alert detail view with payload snippet
+- **Dashboard** — detection state, packet/alert counters, severity breakdown, recent alerts, top source IPs, most-triggered signatures, with one-click IP blocking wherever a source IP shows up
+- **Alerts** — paginated, filterable (severity, status, source IP) alert list; inline status updates; one-click block/unblock of an alert's source IP; delete; full alert detail view with payload snippet
 - **Signatures** — full CRUD on detection signatures, including enable/disable toggles, category and severity filters, and regex pattern validation feedback from the API
-- **System** — start/stop the detection engine, reload signatures, view network interfaces and configuration, run alert cleanup, and point the dashboard at a different backend URL
+- **Firewall** — list every currently-blocked IP, block or unblock one by hand, and see which blocks were automatic (critical-severity alerts auto-block their source IP)
+- **System** — start/stop the detection engine, reload signatures, view network interfaces and configuration, run alert cleanup, change your account password, and point the dashboard at a different backend URL
 - A persistent **pulse strip** showing at a glance whether the detection engine is currently running
 
 The dashboard polls the backend (`/api/v1/system/status` and friends) every few seconds, so it stays in sync without a manual refresh, and pauses polling while the tab is hidden.

@@ -57,7 +57,7 @@ async function request(path, { method = 'GET', params, body } = {}) {
       headers: Object.keys(headers).length ? headers : undefined,
       body: body ? JSON.stringify(body) : undefined,
     });
-  } catch (err) {
+  } catch {
     throw new ApiError(
       `Can't reach the IDS backend at ${base}. Check that the server is running and the API URL is correct.`,
       0,

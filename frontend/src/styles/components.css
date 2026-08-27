@@ -108,12 +108,6 @@
   color: var(--text-tertiary);
 }
 
-.stat-tile__icon {
-  color: var(--text-disabled);
-  width: 14px;
-  height: 14px;
-}
-
 .stat-tile__value {
   font-size: 26px;
   font-weight: 600;
@@ -218,6 +212,23 @@
 .btn--sm {
   padding: 5px 10px;
   font-size: 11.5px;
+}
+
+.block-ip-btn--blocked {
+  color: var(--sev-high);
+}
+
+.block-ip-btn--blocked:hover:not(:disabled) {
+  background: var(--sev-high-bg);
+  color: var(--sev-high);
+}
+
+.block-ip-btn__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sev-high);
+  flex-shrink: 0;
 }
 
 /* ---------- Forms ---------- */

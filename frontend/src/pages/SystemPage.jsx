@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Panel from '../components/Panel';
+import DetailGrid from '../components/DetailGrid';
 import { systemApi } from '../api/system';
 import { alertsApi } from '../api/alerts';
 import { authApi } from '../api/auth';
@@ -313,18 +314,5 @@ export default function SystemPage({ status }) {
         </div>
       </div>
     </>
-  );
-}
-
-function DetailGrid({ rows }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
-      {rows.map(([label, value]) => (
-        <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-          <span className="cell-muted" style={{ fontSize: 12 }}>{label}</span>
-          <span className="mono" style={{ fontSize: 12.5, textAlign: 'right' }}>{value ?? '—'}</span>
-        </div>
-      ))}
-    </div>
   );
 }

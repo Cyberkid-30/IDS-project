@@ -3,6 +3,9 @@ import { useParams, useNavigate, Link } from 'react-router-dom';
 import Panel from '../components/Panel';
 import SeverityBadge from '../components/SeverityBadge';
 import StatusBadge from '../components/StatusBadge';
+import BlockIpButton from '../components/BlockIpButton';
+import DetailGrid from '../components/DetailGrid';
+import ConfirmModal from '../components/ConfirmModal';
 import { alertsApi } from '../api/alerts';
 import { formatTimestamp } from '../api/format';
 
@@ -14,6 +17,8 @@ export default function AlertDetail() {
   const [alert, setAlert] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -42,13 +47,13 @@ export default function AlertDetail() {
   }
 
   async function handleDelete() {
-    if (!window.confirm('Delete this alert? This cannot be undone.')) return;
     setBusy(true);
+    setDeleteError(null);
     try {
       await alertsApi.remove(id);
       navigate('/alerts');
     } catch (err) {
-      setError(err);
+      setDeleteError(err.message);
       setBusy(false);
     }
   }
@@ -95,7 +100,11 @@ export default function AlertDetail() {
               <option key={s} value={s}>{s.replace('_', ' ')}</option>
             ))}
           </select>
-          <button className="btn btn--danger btn--sm" disabled={busy} onClick={handleDelete}>Delete alert</button>
+          <BlockIpButton
+            ip={alert.source_ip}
+            reason={`Blocked from alert #${alert.id} (${alert.signature_name || `signature #${alert.signature_id}`})`}
+          />
+          <button className="btn btn--danger btn--sm" disabled={busy} onClick={() => setConfirmingDelete(true)}>Delete alert</button>
         </div>
       </div>
 
@@ -144,19 +153,24 @@ export default function AlertDetail() {
           </Panel>
         </div>
       )}
-    </>
-  );
-}
 
-function DetailGrid({ rows }) {
-  return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-      {rows.map(([label, value]) => (
-        <div key={label} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
-          <span className="cell-muted" style={{ fontSize: 12 }}>{label}</span>
-          <span className="mono" style={{ fontSize: 12.5, textAlign: 'right' }}>{value ?? '—'}</span>
-        </div>
-      ))}
-    </div>
+      {confirmingDelete && (
+        <ConfirmModal
+          title="Delete alert"
+          message={
+            <>
+              Delete alert #{alert.id} ({alert.signature_name || `signature #${alert.signature_id}`})? This cannot
+              be undone.
+            </>
+          }
+          confirmLabel="Delete alert"
+          confirmingLabel="Deleting…"
+          busy={busy}
+          error={deleteError}
+          onConfirm={handleDelete}
+          onClose={() => { setConfirmingDelete(false); setDeleteError(null); }}
+        />
+      )}
+    </>
   );
 }
