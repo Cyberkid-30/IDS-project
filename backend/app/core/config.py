@@ -5,10 +5,10 @@ This module manages all application settings using Pydantic BaseSettings,
 allowing configuration via environment variables or .env file.
 """
 
-from pathlib import Path
-from typing import List
-from pydantic_settings import BaseSettings
 from functools import lru_cache
+from pathlib import Path
+
+from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
@@ -64,7 +64,7 @@ class Settings(BaseSettings):
 
     # API settings
     API_PREFIX: str = "/api/v1"
-    ALLOWED_HOSTS: List[str] = ["*"]
+    ALLOWED_HOSTS: list[str] = ["*"]
 
     class Config:
         env_file = ".env.local"
@@ -72,7 +72,7 @@ class Settings(BaseSettings):
         case_sensitive = True
 
 
-@lru_cache()
+@lru_cache
 def get_settings() -> Settings:
     """
     Returns cached settings instance.
