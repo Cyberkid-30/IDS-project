@@ -91,12 +91,14 @@ check_dependencies() {
 setup_ufw() {
     if ! command -v ufw &>/dev/null; then
         echo -e "${YELLOW}UFW not found – skipping firewall setup. Install with: apt install ufw${NC}"
+        grep -q "^UFW_ENABLED=" "$PROJECT_DIR/.env.local" && sed -i "s/^UFW_ENABLED=.*/UFW_ENABLED=false/" "$PROJECT_DIR/.env.local" || echo "UFW_ENABLED=false" >> "$PROJECT_DIR/.env.local"
         return
     fi
 
     echo "Configuring UFW firewall..."
     ufw --force enable
     echo -e "${GREEN}UFW enabled.${NC}"
+    grep -q "^UFW_ENABLED=" "$PROJECT_DIR/.env.local" && sed -i "s/^UFW_ENABLED=.*/UFW_ENABLED=true/" "$PROJECT_DIR/.env.local" || echo "UFW_ENABLED=true" >> "$PROJECT_DIR/.env.local"
 
     echo -e "${GREEN}UFW firewall is ready for IDS auto-block.${NC}"
 }
