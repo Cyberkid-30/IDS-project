@@ -67,10 +67,10 @@ pip install -r requirements.txt
 ip link
 
 # Edit configuration
-nano .env
+nano .env.local
 ```
 
-Update `.env`:
+Update `.env.local`:
 
 ```env
 NETWORK_INTERFACE=eth0
@@ -141,7 +141,7 @@ The web interface will be available at `http://localhost:5173`.
 
 1. Open `http://localhost:5173`
 2. The backend auto-seeds a default admin account
-3. Use the API directly to login (web UI auth coming soon):
+3. Provide the default credentials to login
 
 **Via the API:**
 
