@@ -173,3 +173,50 @@ class TestIsBlockedInDb:
         bad_session = MagicMock()
         bad_session.query.side_effect = Exception("boom")
         assert detector._is_blocked_in_db(bad_session, "10.0.0.1") is False
+
+
+class TestLocalIpFilter:
+    """Packets originating from the local machine must be dropped before matching."""
+
+    LOCAL_IPS = {"192.168.1.100", "127.0.0.1", "::1"}
+
+    @pytest.fixture(autouse=True)
+    def _patch_local_ips(self, detector: DetectionEngine):
+        """Override the auto-detected local IPs with a known set for testing."""
+        detector._local_ips = set(self.LOCAL_IPS)
+
+    def test_local_source_packet_is_dropped(
+        self, detector: DetectionEngine, db_session: Session, signature: Signature
+    ):
+        """Packet with source_ip matching a local IP must be dropped."""
+        detector.load_signatures(db_session)
+        pkt = make_captured(source_ip="192.168.1.100")
+        results = detector.process_packet(pkt, db_session)
+
+        assert results == []
+        assert detector._stats.packets_dropped_local == 1
+        assert detector._stats.packets_processed == 0
+        assert detector._stats.alerts_generated == 0
+
+    def test_loopback_source_is_dropped(
+        self, detector: DetectionEngine, db_session: Session, signature: Signature
+    ):
+        """Loopback packets must also be filtered out."""
+        detector.load_signatures(db_session)
+        pkt = make_captured(source_ip="127.0.0.1")
+        results = detector.process_packet(pkt, db_session)
+
+        assert results == []
+        assert detector._stats.packets_dropped_local == 1
+
+    def test_external_source_passes_through(
+        self, detector: DetectionEngine, db_session: Session, signature: Signature
+    ):
+        """Packet from an external (non-local) IP must be processed normally."""
+        detector.load_signatures(db_session)
+        pkt = make_captured(source_ip="10.0.0.99")
+        results = detector.process_packet(pkt, db_session)
+
+        assert len(results) == 1
+        assert detector._stats.packets_processed == 1
+        assert detector._stats.packets_dropped_local == 0

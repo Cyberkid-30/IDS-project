@@ -22,6 +22,7 @@ from app.services.alert_manager import AlertManager
 from app.services.matcher import MatchResult, SignatureMatcher
 from app.services.parser import PacketParser
 from app.services.sniffer import CapturedPacket, PacketSniffer
+from app.utils.ip_utils import get_local_ips
 
 _BATCH_SIZE = 50
 
@@ -70,6 +71,12 @@ class DetectionEngine:
         self._signatures: list[Signature] = []
         self._signatures_lock = threading.Lock()
         self._stats = DetectionStats()
+
+        # In-memory set of this machine's own IPs.  Packets whose source
+        # IP matches a local address originate from this host and should
+        # not trigger alerts — only *inbound* traffic from an attacker
+        # (source machine) is relevant for detection.
+        self._local_ips: set[str] = get_local_ips()
 
         # In-memory blocked-IP set. Kept in sync with the blocked_ips
         # table so the capture thread can drop offending packets without
@@ -203,6 +210,13 @@ class DetectionEngine:
                     f"In-memory blocked set refresh failed after DB hit: {e}"
                 )
             self._stats.packets_dropped_blocked += 1
+            return []
+
+        # Drop packets originating from this machine itself — we only
+        # want to process and alert on inbound traffic from the attack
+        # machine (source), not responses sent by the target host.
+        if captured.source_ip in self._local_ips:
+            self._stats.packets_dropped_local += 1
             return []
 
         self._stats.packets_processed += 1
@@ -477,6 +491,7 @@ class DetectionEngine:
             "packets_processed": self._stats.packets_processed,
             "alerts_generated": self._stats.alerts_generated,
             "packets_dropped_blocked": self._stats.packets_dropped_blocked,
+            "packets_dropped_local": self._stats.packets_dropped_local,
             "blocked_ips": len(self._blocked_ips),
             "start_time": (
                 self._stats.start_time.isoformat() if self._stats.start_time else None
@@ -495,6 +510,7 @@ class DetectionStats:
         self.packets_processed: int = 0
         self.alerts_generated: int = 0
         self.packets_dropped_blocked: int = 0
+        self.packets_dropped_local: int = 0
         self.start_time: Optional[datetime] = None
 
     def get_uptime_seconds(self) -> float:
@@ -509,4 +525,5 @@ class DetectionStats:
         self.packets_processed = 0
         self.alerts_generated = 0
         self.packets_dropped_blocked = 0
+        self.packets_dropped_local = 0
         self.start_time = None

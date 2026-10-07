@@ -5,6 +5,7 @@ Exports utility functions for use throughout the application.
 """
 
 from app.utils.ip_utils import (
+    get_local_ips,
     is_valid_ip,
     is_valid_cidr,
     ip_in_network,
@@ -39,6 +40,7 @@ from app.utils.time_utils import (
 
 __all__ = [
     # IP utilities
+    "get_local_ips",
     "is_valid_ip",
     "is_valid_cidr",
     "ip_in_network",

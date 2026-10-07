@@ -6,7 +6,32 @@ and CIDR matching used in signature matching.
 """
 
 import ipaddress
-from typing import Optional
+import socket
+from typing import Optional, Set
+
+
+def get_local_ips() -> Set[str]:
+    """
+    Get the local machine's IP addresses.
+
+    Uses the UDP connect trick to discover the primary interface IP
+    without sending any actual packets.  Includes loopback addresses.
+
+    Returns:
+        set: Set of local IP address strings (e.g. {"127.0.0.1", "::1", "192.168.1.10"})
+    """
+    ips: Set[str] = {"127.0.0.1", "::1"}
+
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.settimeout(1)
+        s.connect(("8.8.8.8", 53))
+        ips.add(s.getsockname()[0])
+        s.close()
+    except Exception:
+        pass
+
+    return ips
 
 
 def is_valid_ip(ip_string: str) -> bool:
