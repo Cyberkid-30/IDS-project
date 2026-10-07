@@ -235,7 +235,7 @@ class SignatureMatcher:
             return not signature_flags
 
         # Check each required character is present in packet flags
-        return all(ch in packet_flags for ch in signature_flags)
+        return packet_flags == signature_flags
 
     def test_signature(
         self, signature: Signature, test_packets: List[ParsedPacket]
