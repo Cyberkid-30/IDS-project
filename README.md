@@ -47,10 +47,10 @@ A signature-based Network Intrusion Detection System for small-scale business ne
 
 ```bash
 # Clone repo
-git clone https://github.com/Cyberkid-30/IDS-project.git
+git clone https://github.com/Nana-K-Yentumey/SentryWatch.git
 
 # Navigate to the backend directory
-cd backend
+cd SentryWatch/backend
 
 # Create Python virtual environment
 python3 -m venv venv
