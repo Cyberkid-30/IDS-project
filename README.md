@@ -4,6 +4,13 @@ A signature-based Network Intrusion Detection System for small-scale business ne
 
 ---
 
+## Project History
+
+- **v1** was built as a team project with [Cyberkid-30](https://github.com/Cyberkid-30), and its commit history is preserved in this repository.
+- **v2** (in progress) is my rework of the detection engine: behaviour-based detection, a reproducible attack lab, measured detection results and safer automatic blocking. The plan and reasoning are in [docs/ROADMAP.md](docs/ROADMAP.md).
+
+---
+
 ## Features
 
 ### Backend (Python/FastAPI)
@@ -47,10 +54,10 @@ A signature-based Network Intrusion Detection System for small-scale business ne
 
 ```bash
 # Clone repo
-git clone https://github.com/Cyberkid-30/IDS-project.git
+git clone https://github.com/Nana-K-Yentumey/SentryWatch.git
 
 # Navigate to the backend directory
-cd backend
+cd SentryWatch/backend
 
 # Create Python virtual environment
 python3 -m venv venv
